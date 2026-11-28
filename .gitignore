@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+*.suo
+*.qlplugin
+__pycache__/
+*.pyc

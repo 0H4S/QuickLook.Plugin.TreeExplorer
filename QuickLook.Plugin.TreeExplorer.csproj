@@ -1,0 +1,90 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    QuickLook.Plugin.TreeExplorer
+    Plugin do QuickLook (4.x) que transforma a pré-visualização de pastas numa árvore
+    completa com preview embutido (usando os próprios visualizadores do QuickLook)
+    e todas as operações de arquivo do sistema.
+
+    Build:   dotnet build -c Release
+    Saida:   bin/Release/QuickLook.Plugin.TreeExplorer.qlplugin   (arquivo instalável)
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net462</TargetFramework>
+    <AssemblyName>QuickLook.Plugin.TreeExplorer</AssemblyName>
+    <RootNamespace>QuickLook.Plugin.TreeExplorer</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Version>1.0.0</Version>
+    <Authors>TreeExplorer</Authors>
+    <Product>QuickLook TreeExplorer</Product>
+    <Description>Arvore de pastas com preview embutido e operacoes de arquivo para o QuickLook</Description>
+    <Copyright>GPL-3.0</Copyright>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS1591;CS0618;CS8632</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3179.45" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+
+    <!-- QuickLook.Common ja e carregada pelo QuickLook.exe: NAO copiar para a saida -->
+    <Reference Include="QuickLook.Common">
+      <HintPath>libs\QuickLook.Common.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="QuickLook.Plugin.Metadata.config" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Gera o .qlplugin (zip com a DLL + metadata na raiz) apos o build em Release -->
+  <Target Name="PackQlPlugin" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <PropertyGroup>
+      <QlStage>$(MSBuildProjectDirectory)\obj\qlplugin-stage</QlStage>
+      <QlOut>$(MSBuildProjectDirectory)\bin\$(Configuration)\$(AssemblyName).qlplugin</QlOut>
+    </PropertyGroup>
+    <RemoveDir Directories="$(QlStage)" />
+    <MakeDir Directories="$(QlStage)" />
+    <Copy SourceFiles="$(OutDir)$(AssemblyName).dll" DestinationFolder="$(QlStage)" />
+    <Copy SourceFiles="$(OutDir)Microsoft.Web.WebView2.Core.dll" DestinationFolder="$(QlStage)" Condition="Exists('$(OutDir)Microsoft.Web.WebView2.Core.dll')" />
+    <Copy SourceFiles="$(OutDir)Microsoft.Web.WebView2.Wpf.dll" DestinationFolder="$(QlStage)" Condition="Exists('$(OutDir)Microsoft.Web.WebView2.Wpf.dll')" />
+    <Copy SourceFiles="$(OutDir)runtimes\win-x64\native\WebView2Loader.dll" DestinationFolder="$(QlStage)\runtimes\win-x64\native" Condition="Exists('$(OutDir)runtimes\win-x64\native\WebView2Loader.dll')" />
+    <Copy SourceFiles="$(OutDir)runtimes\win-x86\native\WebView2Loader.dll" DestinationFolder="$(QlStage)\runtimes\win-x86\native" Condition="Exists('$(OutDir)runtimes\win-x86\native\WebView2Loader.dll')" />
+    <Copy SourceFiles="$(OutDir)runtimes\win-arm64\native\WebView2Loader.dll" DestinationFolder="$(QlStage)\runtimes\win-arm64\native" Condition="Exists('$(OutDir)runtimes\win-arm64\native\WebView2Loader.dll')" />
+    <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)\assets\monaco\vs\loader.js')">
+      <MonacoFiles Include="$(MSBuildProjectDirectory)\assets\monaco\vs\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(MonacoFiles)"
+          DestinationFiles="@(MonacoFiles->'$(QlStage)\monaco\vs\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true"
+          Condition="'@(MonacoFiles)' != ''" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\QuickLook.Plugin.Metadata.config" DestinationFolder="$(QlStage)" />
+    <Delete Files="$(QlOut)" />
+    <ZipDirectory SourceDirectory="$(QlStage)" DestinationFile="$(QlOut)" Overwrite="true" />
+    <Message Importance="high" Text="Plugin gerado: $(QlOut)" />
+  </Target>
+
+</Project>
